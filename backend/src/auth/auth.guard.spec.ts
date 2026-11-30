@@ -130,6 +130,7 @@ describe('AuthGuard', () => {
     audience?: string;
     expiresAt?: number | string;
     key?: CryptoKey;
+    kid?: string;
   }
 
   const signToken = (options: TokenOptions = {}): Promise<string> => {
@@ -139,7 +140,7 @@ describe('AuthGuard', () => {
       is_anonymous: false,
       ...options.claims,
     })
-      .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
+      .setProtectedHeader({ alg: 'ES256', kid: options.kid ?? 'test-key' })
       .setSubject(USER_ID)
       .setIssuer(options.issuer ?? ISSUER)
       .setAudience(options.audience ?? 'authenticated')
@@ -150,6 +151,32 @@ describe('AuthGuard', () => {
 
   const bearer = async (options?: TokenOptions): Promise<string> => {
     return `Bearer ${await signToken(options)}`;
+  };
+
+  const loggedWarnings = (): string => {
+    return warn.mock.calls.map((call: unknown[]) => String(call[0])).join('\n');
+  };
+
+  const expectSingleRejectionWarning = (
+    token: string,
+    ...fragments: string[]
+  ): void => {
+    expect(warn).toHaveBeenCalledTimes(1);
+    const output = loggedWarnings();
+    for (const fragment of fragments) {
+      expect(output).toContain(fragment);
+    }
+    expect(output).not.toContain(token);
+    expect(output).not.toContain(EMAIL);
+    expect(output).not.toContain(USER_ID);
+  };
+
+  const expectRejection = async (token: string): Promise<void> => {
+    const guard = await createGuard();
+
+    await expect(
+      guard.canActivate(makeContext(requestWith(`Bearer ${token}`))),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   };
 
   it('allows a public route without an Authorization header', async () => {
@@ -198,38 +225,73 @@ describe('AuthGuard', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
-  it('rejects a token with the wrong issuer with 401', async () => {
-    const guard = await createGuard();
+  it('does not log an expired token', async () => {
+    const expiredAt = Math.floor(Date.now() / 1000) - 60;
 
-    await expect(
-      guard.canActivate(
-        makeContext(
-          requestWith(
-            await bearer({ issuer: 'https://evil.supabase.co/auth/v1' }),
-          ),
-        ),
-      ),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expectRejection(await signToken({ expiresAt: expiredAt }));
+
+    expect(warn).not.toHaveBeenCalled();
   });
 
-  it('rejects a token with the wrong audience with 401', async () => {
-    const guard = await createGuard();
+  it('rejects a token with the wrong issuer with 401 and logs the issuers', async () => {
+    const wrongIssuer = 'https://evil.supabase.co/auth/v1';
+    const token = await signToken({ issuer: wrongIssuer });
 
-    await expect(
-      guard.canActivate(
-        makeContext(requestWith(await bearer({ audience: 'anon' }))),
-      ),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(
+      token,
+      'JWTClaimValidationFailed',
+      'claim=iss',
+      `expectedIssuer=${ISSUER}`,
+      `tokenIssuer=${wrongIssuer}`,
+    );
   });
 
-  it('rejects a token signed by a different key with 401', async () => {
-    const guard = await createGuard();
+  it('rejects a token with the wrong audience with 401 and logs the audience', async () => {
+    const token = await signToken({ audience: 'anon' });
 
-    await expect(
-      guard.canActivate(
-        makeContext(requestWith(await bearer({ key: otherKey }))),
-      ),
-    ).rejects.toBeInstanceOf(UnauthorizedException);
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(
+      token,
+      'JWTClaimValidationFailed',
+      'claim=aud',
+      'tokenAudience=anon',
+    );
+  });
+
+  it('rejects a token signed by a different key with 401 and logs the kid', async () => {
+    const token = await signToken({ key: otherKey });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(
+      token,
+      'JWSSignatureVerificationFailed',
+      'kid=test-key',
+    );
+  });
+
+  it('rejects a token with an unknown kid with 401 and logs the kid', async () => {
+    const token = await signToken({ kid: 'rotated-away-key' });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(
+      token,
+      'JWKSNoMatchingKey',
+      'kid=rotated-away-key',
+    );
+  });
+
+  it('logs a kid containing a newline on a single line', async () => {
+    const token = await signToken({ kid: 'forged\nWARN injected line' });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(token, 'JWKSNoMatchingKey');
+    expect(loggedWarnings()).not.toContain('\n');
   });
 
   it('rejects a token whose role is not authenticated with 401', async () => {
