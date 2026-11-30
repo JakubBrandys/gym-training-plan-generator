@@ -379,8 +379,8 @@ None. No schema or persistence changes, and `POST` and the snapshot `GET` remain
 
 #### Manual
 
-- [ ] 3.6 `curl -N` with a valid Bearer token against the local backend shows frames as a real generation proceeds and a comment line roughly every 12 seconds
-- [ ] 3.7 Reconnecting with `Last-Event-ID: <n>` returns only events after `n`, and the stream closes itself with a `reconnect` event near the 4-minute window
+- [x] 3.6 `curl -N` with a valid Bearer token against the local backend shows frames as a real generation proceeds and a comment line roughly every 12 seconds
+- [x] 3.7 Reconnecting with `Last-Event-ID: <n>` returns only events after `n`, and the stream closes itself with a `reconnect` event near the 4-minute window
 
 ### Phase 4: Frontend streaming client and job page
 
@@ -407,7 +407,7 @@ None. No schema or persistence changes, and `POST` and the snapshot `GET` remain
 
 #### Manual
 
-- [ ] 5.4 On the deployed stack, a signed-in user submits the form and sees continuous progress (pass, week, timer) through both passes until a valid plan appears
-- [ ] 5.5 A run longer than 60 seconds shows no stream cut, and the 4-minute window reconnect (or a forced reconnect) resumes without losing events
-- [ ] 5.6 Restarting the Fly machine mid-run ends in the "could not be found" copy with a Start again link, not a hang
+- [x] 5.4 On the deployed stack, a signed-in user submits the form and sees continuous progress (pass, week, timer) through both passes until a valid plan appears
+- [x] 5.5 A run longer than 60 seconds shows no stream cut, and the 4-minute window reconnect (or a forced reconnect) resumes without losing events
+- [x] 5.6 Restarting the Fly machine mid-run ends in the "could not be found" copy with a Start again link, not a hang
 - [ ] 5.7 Time to the first week event and any stall-timeout adjustment are recorded in this plan
