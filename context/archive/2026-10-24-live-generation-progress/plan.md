@@ -282,6 +282,8 @@ Correct the stale transport note, deploy, and measure the real stream behavior o
 
 **Note (2026-10-25):** The README section sits after "Secrets and auth settings" in `backend/README.md`, and the `fly.toml` comment now describes the SSE stream and the in-memory jobs and events it replays from. Measured time to the first week event and any stall-timeout change are recorded in this phase after the deployed run (row 5.7).
 
+**Note (2026-11-30):** Deployed run measured by the author: about 10 seconds from submitting the form to the first progress event, which the page showed as "draft 1 of 5 weeks". No stall-timeout adjustment: `FIRST_CHUNK_TIMEOUT_MS` (120 s) and `CHUNK_TIMEOUT_MS` (45 s) in `backend/src/plan-generation/plan-model.client.ts` are unchanged since the Phase 2 commit `06cb9ef`.
+
 ### Success Criteria:
 
 #### Automated Verification:
@@ -410,4 +412,4 @@ None. No schema or persistence changes, and `POST` and the snapshot `GET` remain
 - [x] 5.4 On the deployed stack, a signed-in user submits the form and sees continuous progress (pass, week, timer) through both passes until a valid plan appears
 - [x] 5.5 A run longer than 60 seconds shows no stream cut, and the 4-minute window reconnect (or a forced reconnect) resumes without losing events
 - [x] 5.6 Restarting the Fly machine mid-run ends in the "could not be found" copy with a Start again link, not a hang
-- [ ] 5.7 Time to the first week event and any stall-timeout adjustment are recorded in this plan
+- [x] 5.7 Time to the first week event and any stall-timeout adjustment are recorded in this plan
