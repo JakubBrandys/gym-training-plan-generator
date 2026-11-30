@@ -170,14 +170,14 @@ None. No data, API contract or configuration changes.
 
 #### Automated
 
-- [x] 2.1 Guard spec passes: `cd backend && npx vitest run src/auth/auth.guard.spec.ts`
-- [x] 2.2 Full unit suite passes: `cd backend && npm run test`
-- [x] 2.3 E2E suite passes: `cd backend && npm run test:e2e`
-- [x] 2.4 Lint passes: `cd backend && npm run lint`
-- [x] 2.5 Build passes: `cd backend && npm run build`
+- [x] 2.1 Guard spec passes: `cd backend && npx vitest run src/auth/auth.guard.spec.ts` — fefe572
+- [x] 2.2 Full unit suite passes: `cd backend && npm run test` — fefe572
+- [x] 2.3 E2E suite passes: `cd backend && npm run test:e2e` — fefe572
+- [x] 2.4 Lint passes: `cd backend && npm run lint` — fefe572
+- [x] 2.5 Build passes: `cd backend && npm run build` — fefe572
 
 #### Manual
 
-- [x] 2.6 A token signed by a throwaway key, sent to a locally running backend, returns `401` and produces exactly one WARN with `JWKSNoMatchingKey` and its `kid`
-- [x] 2.7 An expired token and a garbage token return `401` and produce no WARN
-- [x] 2.8 The WARN line contains no token text, email or user id
+- [x] 2.6 A token signed by a throwaway key, sent to a locally running backend, returns `401` and produces exactly one WARN with `JWKSNoMatchingKey` and its `kid` — fefe572
+- [x] 2.7 An expired token and a garbage token return `401` and produce no WARN — fefe572
+- [x] 2.8 The WARN line contains no token text, email or user id — fefe572
