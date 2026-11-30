@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Vite + React SPA for the Gym Training Plan Generator: sign-in and sign-up through Supabase, the plan form, live generation progress, the one-week plan view and saved plans. See the [root README](../README.md) for the whole project.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm run dev      # dev server, includes the /dev/kitchen-sink view of every UI state
+npm run build    # tsc -b, then the Vite build
+npm run lint     # oxlint
+npm test         # Vitest: *.spec.ts in node, *.spec.tsx under jsdom
+npx playwright test   # browser e2e in tests/e2e, starts the model mock, the app and the backend itself
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The `VITE_*` values (Supabase URL and publishable key, API URL) are read from a git-ignored `.env`; `.env.example` lists the names. The Playwright suite also needs `E2E_USERNAME` and `E2E_PASSWORD` for a throwaway account.
+
+## Layout
+
+- `src/components/` shared components (`Button`, `Card`, `Chip`, `PlanView` and the plan-view parts); design tokens live in `src/index.css`.
+- `src/pages/`, `src/profile/`, `src/lib/` pages, the signed-in profile context and helpers.
+- `tests/e2e/` Playwright specs; commands and ports are in `context/foundation/test-stack.md`.
+
+The app deploys as a Cloudflare Worker serving static assets, from GitHub Actions on pushes to `main`.

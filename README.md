@@ -2,6 +2,8 @@
 
 An AI-assisted app that builds an 8-week gym training plan from a short form (experience level, current and desired training frequency, height, weight and goals). The plan is generated from a curated exercise catalog with images, shown week by week, and can be saved, renamed and deleted from the user's account.
 
+**Live app:** https://gym-training-plan-generator.jbrandys-apps.workers.dev
+
 ## What it does
 
 - **Access control**: email sign-up and login through Supabase Auth; every API route is gated by a verified JWT; an admin can list users and block a user.
