@@ -31,19 +31,31 @@ const SILENT_TOKEN_ERRORS = [
 const MAX_LOGGED_VALUE_LENGTH = 100;
 const MISSING_LOGGED_VALUE = 'none';
 
-type LoggedValue = string | string[] | undefined;
+const MAX_LOGGED_ARRAY_ITEMS = 5;
 
-const sanitizeForLog = (value: LoggedValue): string => {
-  if (value === undefined || value === '') {
+const renderLoggedValue = (value: unknown): string => {
+  if (value === undefined || value === null || value === '') {
     return MISSING_LOGGED_VALUE;
   }
-  const text = Array.isArray(value) ? value.join(',') : value;
-  return text
-    .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ')
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .slice(0, MAX_LOGGED_ARRAY_ITEMS)
+      .map(renderLoggedValue)
+      .join(',');
+  }
+  return JSON.stringify(value);
+};
+
+const sanitizeForLog = (value: unknown): string => {
+  return renderLoggedValue(value)
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
     .slice(0, MAX_LOGGED_VALUE_LENGTH);
 };
 
-const formatFields = (fields: Record<string, LoggedValue>): string => {
+const formatFields = (fields: Record<string, unknown>): string => {
   return Object.entries(fields)
     .map(([key, value]) => `${key}=${sanitizeForLog(value)}`)
     .join(' ');
@@ -108,14 +120,18 @@ export class SupabaseJwtVerifier {
         tokenAudience: error.payload.aud,
       })}`;
     }
+    let header: { kid?: unknown; alg?: unknown } = {};
     try {
-      const { kid, alg } = decodeProtectedHeader(token);
-      return `${prefix} ${formatFields({ expectedIssuer: this.issuer, kid, alg })}`;
+      header = decodeProtectedHeader(token);
     } catch (headerError) {
       this.logger.warn(
         `Token header unreadable after ${error.name}: ${headerError instanceof Error ? `${headerError.name}: ${headerError.message}` : String(headerError)}`,
       );
-      return `${prefix} ${formatFields({ expectedIssuer: this.issuer })}`;
     }
+    return `${prefix} ${formatFields({
+      expectedIssuer: this.issuer,
+      kid: header.kid,
+      alg: header.alg,
+    })}`;
   }
 }

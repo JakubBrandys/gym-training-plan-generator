@@ -15,6 +15,7 @@ import {
   SignJWT,
   type CryptoKey,
   type JSONWebKeySet,
+  type JWTPayload,
   type JWTVerifyGetKey,
 } from 'jose';
 import type { Profile } from '../generated/prisma/client.js';
@@ -151,6 +152,30 @@ describe('AuthGuard', () => {
 
   const bearer = async (options?: TokenOptions): Promise<string> => {
     return `Bearer ${await signToken(options)}`;
+  };
+
+  const signRawToken = (claims: Record<string, unknown>): Promise<string> => {
+    return new SignJWT({
+      email: EMAIL,
+      role: 'authenticated',
+      is_anonymous: false,
+      sub: USER_ID,
+      iss: ISSUER,
+      aud: 'authenticated',
+      ...claims,
+    } as JWTPayload)
+      .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(signingKey);
+  };
+
+  const encodeSegment = (value: unknown): string => {
+    return Buffer.from(JSON.stringify(value)).toString('base64url');
+  };
+
+  const forgeToken = (header: Record<string, unknown>): string => {
+    return `${encodeSegment(header)}.${encodeSegment({ iss: ISSUER })}.c2ln`;
   };
 
   const loggedWarnings = (): string => {
@@ -290,9 +315,95 @@ describe('AuthGuard', () => {
 
     await expectRejection(token);
 
-    expectSingleRejectionWarning(token, 'JWKSNoMatchingKey');
+    expectSingleRejectionWarning(
+      token,
+      'JWKSNoMatchingKey',
+      'kid=forged WARN injected line',
+    );
     expect(loggedWarnings()).not.toContain('\n');
   });
+
+  it('replaces bidirectional format characters in a kid', async () => {
+    const token = await signToken({ kid: 'evil‮txt' });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(token, 'JWKSNoMatchingKey', 'kid=evil txt');
+    expect(loggedWarnings()).not.toContain('‮');
+  });
+
+  it('caps a long kid at 100 characters', async () => {
+    const token = await signToken({ kid: 'k'.repeat(300) });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(
+      token,
+      'JWKSNoMatchingKey',
+      `kid=${'k'.repeat(100)} alg=ES256`,
+    );
+  });
+
+  it('logs a non-string kid as a single rejection line', async () => {
+    const token = forgeToken({ alg: 'ES256', kid: 123 });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(token, 'JWKSNoMatchingKey', 'kid=123');
+    expect(loggedWarnings()).not.toContain('unreadable');
+  });
+
+  it('rejects a token with a disallowed algorithm with 401 and logs the alg', async () => {
+    const token = forgeToken({ alg: 'HS256', kid: 'test-key' });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(
+      token,
+      'JOSEAlgNotAllowed',
+      'kid=test-key alg=HS256',
+    );
+  });
+
+  it('rejects a token with an unsupported critical header with 401 and logs it', async () => {
+    const token = forgeToken({
+      alg: 'ES256',
+      kid: 'test-key',
+      crit: ['x'],
+      x: 1,
+    });
+
+    await expectRejection(token);
+
+    expectSingleRejectionWarning(token, 'JOSENotSupported', 'kid=test-key');
+  });
+
+  it.each([
+    {
+      label: 'a numeric issuer',
+      claims: { iss: 123 },
+      fragment: 'tokenIssuer=123',
+    },
+    {
+      label: 'a null issuer',
+      claims: { iss: null },
+      fragment: 'tokenIssuer=none',
+    },
+    {
+      label: 'an object audience',
+      claims: { aud: { a: 1 } },
+      fragment: 'tokenAudience={"a":1}',
+    },
+  ])(
+    'rejects a token with $label with 401 and logs it',
+    async ({ claims, fragment }) => {
+      const token = await signRawToken(claims);
+
+      await expectRejection(token);
+
+      expectSingleRejectionWarning(token, 'JWTClaimValidationFailed', fragment);
+    },
+  );
 
   it('rejects a token whose role is not authenticated with 401', async () => {
     const guard = await createGuard();
