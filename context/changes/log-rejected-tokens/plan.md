@@ -159,25 +159,25 @@ None. No data, API contract or configuration changes.
 
 #### Automated
 
-- [x] 1.1 Only the new WARN assertions fail: `cd backend && npx vitest run src/auth/auth.guard.spec.ts`
-- [x] 1.2 Expired, malformed-token and 503 cases still pass in that same run
+- [x] 1.1 Only the new WARN assertions fail: `cd backend && npx vitest run src/auth/auth.guard.spec.ts` — 31cb641
+- [x] 1.2 Expired, malformed-token and 503 cases still pass in that same run — 31cb641
 
 #### Manual
 
-- [x] 1.3 Each red failure in the output names a missing WARN, not a setup or type error
+- [x] 1.3 Each red failure in the output names a missing WARN, not a setup or type error — 31cb641
 
 ### Phase 2: Log rejected tokens
 
 #### Automated
 
-- [ ] 2.1 Guard spec passes: `cd backend && npx vitest run src/auth/auth.guard.spec.ts`
-- [ ] 2.2 Full unit suite passes: `cd backend && npm run test`
-- [ ] 2.3 E2E suite passes: `cd backend && npm run test:e2e`
-- [ ] 2.4 Lint passes: `cd backend && npm run lint`
-- [ ] 2.5 Build passes: `cd backend && npm run build`
+- [x] 2.1 Guard spec passes: `cd backend && npx vitest run src/auth/auth.guard.spec.ts`
+- [x] 2.2 Full unit suite passes: `cd backend && npm run test`
+- [x] 2.3 E2E suite passes: `cd backend && npm run test:e2e`
+- [x] 2.4 Lint passes: `cd backend && npm run lint`
+- [x] 2.5 Build passes: `cd backend && npm run build`
 
 #### Manual
 
-- [ ] 2.6 A token signed by a throwaway key, sent to a locally running backend, returns `401` and produces exactly one WARN with `JWKSNoMatchingKey` and its `kid`
-- [ ] 2.7 An expired token and a garbage token return `401` and produce no WARN
-- [ ] 2.8 The WARN line contains no token text, email or user id
+- [x] 2.6 A token signed by a throwaway key, sent to a locally running backend, returns `401` and produces exactly one WARN with `JWKSNoMatchingKey` and its `kid`
+- [x] 2.7 An expired token and a garbage token return `401` and produce no WARN
+- [x] 2.8 The WARN line contains no token text, email or user id
